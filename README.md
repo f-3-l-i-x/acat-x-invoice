@@ -1,41 +1,40 @@
 # acat-x-invoice
 
-E-Rechnungen nach **XRechnung 3.0** in der **UBL-2.1-Syntax** aus PHP-Objekten erzeugen.
+Create e-invoices according to **XRechnung 3.0** in **UBL 2.1 syntax** from PHP objects.
 
-Die Bibliothek besteht aus zwei Teilen:
+The library has two parts:
 
-- **Mapping-Engine** (`XInvoice\Mapping`, `XInvoice\Builder`): PHP-8-Attribute an Klassen, Eigenschaften und
-  Konstanten beschreiben, welches XML-Element oder -Attribut ein Wert wird. Der `DocumentBuilder` liest die Attribute
-  per Reflection und schreibt das XML-Dokument.
-- **XRechnung-Modell** (`XInvoice\XRechnung`): fertige, unveränderliche Klassen für Rechnung (`Invoice`), Gutschrift
-  (`CreditNote`) und alle Gruppen der EN 16931, in UBL-Reihenfolge abgebildet. Die Docblocks nennen zu jedem Wert die
-  Business-Term-Nummer (BT-…/BG-…).
+- **Mapping engine** (`XInvoice\Mapping`, `XInvoice\Builder`): PHP 8 attributes on classes, properties and constants
+  describe which XML element or attribute a value becomes. The `DocumentBuilder` reads the attributes via reflection
+  and writes the XML document.
+- **XRechnung model** (`XInvoice\XRechnung`): ready-made, immutable classes for the invoice (`Invoice`), the credit
+  note (`CreditNote`) and all groups of EN 16931, mapped in UBL order. The docblocks name the business term number
+  (BT-…/BG-…) of every value.
 
-Die erzeugten Dokumente werden in den Tests mit dem
-[KoSIT-Validator](https://github.com/itplr-kosit/validator) und der
-[XRechnung-Konfiguration](https://github.com/itplr-kosit/validator-configuration-xrechnung) geprüft (UBL-Schema,
-EN-16931- und XRechnung-Schematron).
+The tests validate the generated documents with the
+[KoSIT validator](https://github.com/itplr-kosit/validator) and the
+[XRechnung configuration](https://github.com/itplr-kosit/validator-configuration-xrechnung) (UBL schema, EN 16931
+and XRechnung Schematron).
 
-## Voraussetzungen
+## Requirements
 
-- PHP 8.4 oder neuer mit `ext-dom` und `ext-mbstring`
-- [`psr/log`](https://github.com/php-fig/log) ^3.0 (optional einen PSR-3-Logger übergeben)
-- Für die Validierungstests: Java 11 oder neuer; zum Installieren des Validators bash, curl, unzip und
-  `sha256sum` oder `shasum`
+- PHP 8.4 or newer with `ext-dom` and `ext-mbstring`
+- [`psr/log`](https://github.com/php-fig/log) ^3.0 (a PSR-3 logger can be passed in, but is optional)
+- For the validation tests: Java 11 or newer; to install the validator: bash, curl, unzip and `sha256sum` or
+  `shasum`
 
 ## Installation
 
-Das Paket ist nicht auf Packagist. Mit Composer direkt aus GitHub:
+The package is not on Packagist. Install it with Composer directly from GitHub:
 
 ```bash
 composer config repositories.acat-x-invoice vcs https://github.com/f-3-l-i-x/acat-x-invoice
 composer require acat/invoice:dev-main
 ```
 
-## Schnellstart
+## Quick start
 
-Eine vollständige Rechnung über eine umsatzsteuerfreie Bildungsleistung, die der KoSIT-Validator ohne Fehler und
-Warnungen annimmt:
+A complete invoice for a VAT-exempt educational service that the KoSIT validator accepts without errors or warnings:
 
 ```php
 <?php
@@ -71,7 +70,7 @@ $invoice = new Invoice(
     id: 'R-2025-0001',
     issueDate: '2025-04-10',
     documentCurrencyCode: 'EUR',
-    buyerReference: '04011000-12345-34',         // Leitweg-ID oder andere Käuferreferenz (BT-10)
+    buyerReference: '04011000-12345-34',         // Leitweg-ID or another buyer reference (BT-10)
     seller: new Party(
         endpointId: new Identifier('rechnung@example.org', 'EM'),
         postalAddress: new PostalAddress(
@@ -112,7 +111,7 @@ $invoice = new Invoice(
     )],
     invoicePeriod: new Period('2025-04-01', '2025-09-30'),
     paymentMeans: [new PaymentMeans(
-        code: '58',                                // SEPA-Überweisung
+        code: '58',                                // SEPA credit transfer
         paymentId: 'R-2025-0001',
         payeeFinancialAccount: new FinancialAccount('DE02120300000000202051', 'Muster-Akademie gGmbH'),
     )],
@@ -122,21 +121,21 @@ $invoice = new Invoice(
 echo new DocumentBuilder()->build($invoice);
 ```
 
-`DocumentBuilder` nimmt optional einen PSR-3-Logger und einen Schalter für eingerücktes oder kompaktes XML:
-`new DocumentBuilder($logger, formatOutput: false)`. Fehler in der Abbildung meldet er als
-`XInvoice\Exception\DocumentBuilderException`, falsche Werte im Modell (z. B. eine Liste mit Objekten des falschen
-Typs) die Konstruktoren als `InvalidArgumentException`.
+`DocumentBuilder` optionally takes a PSR-3 logger and a switch for indented or compact XML:
+`new DocumentBuilder($logger, formatOutput: false)`. It reports mapping errors as
+`XInvoice\Exception\DocumentBuilderException`; the model's constructors report invalid values (for example a list
+containing objects of the wrong type) as `InvalidArgumentException`.
 
-### Weitere Beispiele
+### More examples
 
-Skonto nach XRechnung (BT-20) als maschinenlesbare Zeile in den Zahlungsbedingungen:
+Early payment discount (Skonto) according to XRechnung (BT-20) as a machine-readable line in the payment terms:
 
 ```php
 new PaymentTerms(PaymentTerms::skonto(days: 7, percent: '2.00', baseAmount: '500.00'));
 // "#SKONTO#TAGE=7#PROZENT=2.00#BASISBETRAG=500.00#\n"
 ```
 
-Anhänge und Verweise (BG-24):
+Attachments and references (BG-24):
 
 ```php
 use XInvoice\XRechnung\Reference\AdditionalDocumentReference;
@@ -149,49 +148,47 @@ $additionalDocumentReferences = [
 ];
 ```
 
-Eine Gutschrift (`CreditNote`, Typ 381) wird genauso aufgebaut, mit `CreditNoteLine` statt `InvoiceLine` und meist
-mit einem Verweis auf die ursprüngliche Rechnung (`billingReferences: [new BillingReference('R-2025-0001',
+A credit note (`CreditNote`, type 381) is built the same way, with `CreditNoteLine` instead of `InvoiceLine` and
+usually with a reference to the original invoice (`billingReferences: [new BillingReference('R-2025-0001',
 '2025-04-10')]`).
 
-Weitere vollständige Rechnungen, darunter Rabatte und Zuschläge, Lastschrift, Reverse Charge und das Beispiel 02.05a
-der XRechnung-Testsuite, stehen in [`test/XRechnung/Fixture/SampleInvoices.php`](test/XRechnung/Fixture/SampleInvoices.php).
+More complete invoices, including allowances and charges, direct debit, reverse charge and example 02.05a of the
+XRechnung test suite, are in [`test/XRechnung/Fixture/SampleInvoices.php`](test/XRechnung/Fixture/SampleInvoices.php).
 
-## Was das Modell abdeckt
+## What the model covers
 
-| Bereich | Klassen |
+| Area | Classes |
 | --- | --- |
-| Dokument | `Invoice`, `CreditNote`, `Code\InvoiceTypeCode` |
-| Parteien | `Party\Party`, `PostalAddress`, `PartyLegalEntity`, `PartyTaxScheme`, `PartyIdentification`, `Contact`, `PayeeParty`, `TaxRepresentativeParty`, `Delivery` |
-| Zahlung | `Payment\PaymentMeans`, `FinancialAccount`, `CardAccount`, `PaymentMandate`, `PaymentTerms`, `LegalMonetaryTotal` |
-| Steuer | `Tax\TaxTotal`, `TaxSubtotal`, `TaxCategory`, `TaxCategoryRate`, `Code\VatCategory` |
-| Positionen | `Line\InvoiceLine`, `CreditNoteLine`, `Item`, `ItemClassificationCode`, `ItemProperty`, `Price`, `ObjectIdentifier` |
-| Verweise | `Reference\AdditionalDocumentReference`, `Attachment`, `BillingReference`, `OrderReference` |
-| Rabatte und Zuschläge | `AllowanceCharge` (Dokument, Position, Preisnachlass) |
-| Grundtypen | `Type\Amount`, `Quantity`, `Identifier`, `Period`, `BinaryObject` |
+| Document | `Invoice`, `CreditNote`, `Code\InvoiceTypeCode` |
+| Parties | `Party\Party`, `PostalAddress`, `PartyLegalEntity`, `PartyTaxScheme`, `PartyIdentification`, `Contact`, `PayeeParty`, `TaxRepresentativeParty`, `Delivery` |
+| Payment | `Payment\PaymentMeans`, `FinancialAccount`, `CardAccount`, `PaymentMandate`, `PaymentTerms`, `LegalMonetaryTotal` |
+| Tax | `Tax\TaxTotal`, `TaxSubtotal`, `TaxCategory`, `TaxCategoryRate`, `Code\VatCategory` |
+| Lines | `Line\InvoiceLine`, `CreditNoteLine`, `Item`, `ItemClassificationCode`, `ItemProperty`, `Price`, `ObjectIdentifier` |
+| References | `Reference\AdditionalDocumentReference`, `Attachment`, `BillingReference`, `OrderReference` |
+| Allowances and charges | `AllowanceCharge` (document, line, price discount) |
+| Basic types | `Type\Amount`, `Quantity`, `Identifier`, `Period`, `BinaryObject` |
 
-Standardwerte: `customizationId` ist XRechnung 3.0 (`Invoice::XRECHNUNG_3_0`), `profileId` das Peppol-Billing-Profil.
+Defaults: `customizationId` is XRechnung 3.0 (`Invoice::XRECHNUNG_3_0`), `profileId` is the Peppol billing profile.
 
-Der Befreiungsgrund einer Steuerkategorie (BT-120, BT-121) gehört nur in die Steueraufschlüsselung. Wird eine
-`TaxCategory` an einer Position (`Item`) oder an einem Rabatt oder Zuschlag übergeben, schreibt das Modell davon nur
-Kategorie und Satz (`TaxCategoryRate`).
+The exemption reason of a tax category (BT-120, BT-121) belongs in the VAT breakdown only. If a `TaxCategory` is
+passed to a line (`Item`) or to an allowance or charge, the model writes only its category and rate
+(`TaxCategoryRate`).
 
-## Was das Modell nicht prüft
+## What the model does not check
 
-Die Konstruktoren prüfen Typen und einige Regeln, die sich an einem einzelnen Objekt entscheiden lassen. Sie rechnen
-aber nicht nach: Summen, Steuerbeträge und die Geschäftsregeln BR-*/BR-CO-*/BR-DE-* müssen stimmen, bevor die
-Rechnung gebaut wird.
+The constructors check types and some rules that can be decided on a single object. They do not do any arithmetic:
+totals, tax amounts and the business rules BR-*/BR-CO-*/BR-DE-* must be correct before the invoice is built.
 
-Beträge, Mengen und Prozentsätze am besten als Zeichenkette übergeben (`'450.00'`): Sie werden dann unverändert
-geschrieben. `int` und `float` werden auch angenommen, ein `float` aber als kürzeste exakte Dezimalzahl geschrieben,
-sodass Rechenfehler ins Dokument gelangen (`0.1 + 0.2` ergibt `0.30000000000000004`).
+Amounts, quantities and percentages are best passed as strings (`'450.00'`); they are then written unchanged. `int`
+and `float` are accepted too, but a `float` is written as the shortest exact decimal, so floating-point errors end up
+in the document (`0.1 + 0.2` becomes `0.30000000000000004`).
 
-Auch die Zahlungsangaben (`paymentMeans`) sind im Konstruktor optional, obwohl XRechnung sie verlangt (BR-DE-1).
-Erzeugte Rechnungen deshalb vor dem Versand validieren, zum Beispiel mit dem KoSIT-Validator (siehe unten).
+The payment instructions (`paymentMeans`) are also optional in the constructor, although XRechnung requires them
+(BR-DE-1). So validate generated invoices before sending them, for example with the KoSIT validator (see below).
 
-## Eigene Dokumente abbilden
+## Mapping your own documents
 
-Die Engine ist nicht auf XRechnung beschränkt. Jede Klasse mit `XInvoiceRoot` und `XInvoiceNamespace` lässt sich
-schreiben:
+The engine is not limited to XRechnung. Any class with `XInvoiceRoot` and `XInvoiceNamespace` can be written:
 
 ```php
 use XInvoice\Builder\DocumentBuilder;
@@ -268,72 +265,72 @@ echo new DocumentBuilder()->build(new Order('A-1', 'mail@example.org', 'EM', [ne
 </Order>
 ```
 
-### Attribute
+### Attributes
 
-| Attribut | Ziel | Bedeutung |
+| Attribute | Target | Meaning |
 | --- | --- | --- |
-| `XInvoiceRoot(name = 'Invoice')` | Klasse | Wurzelelement des Dokuments. |
-| `XInvoiceNamespace(uri, prefix = null)` | Klasse, wiederholbar | Namensraum; ohne Präfix der Standard-Namensraum. Jedes verwendete Präfix muss deklariert sein. |
-| `XInvoiceElement(name, prefix = null)` | Eigenschaft, Konstante, Klasse; wiederholbar | Element. Mehrere an einem Wert bilden einen Pfad (`cac:Party/cbc:EndpointID`); gleiche Zwischenelemente eines Objekts werden zusammengelegt. An einer Klasse: das eigene Element ihrer Objekte. |
-| `XInvoiceAttribute(name, target = null, prefix = null)` | Eigenschaft | XML-Attribut. Ohne `target` am Element des Objekts, mit `target` am Element mit diesem Namen oder Pfad im selben Objekt. |
-| `XInvoiceValue` | Eigenschaft | Textinhalt des eigenen Elements des Objekts, etwa ein Betrag mit `currencyID`. |
+| `XInvoiceRoot(name = 'Invoice')` | class | Root element of the document. |
+| `XInvoiceNamespace(uri, prefix = null)` | class, repeatable | Namespace; without a prefix, the default namespace. Every prefix used must be declared. |
+| `XInvoiceElement(name, prefix = null)` | property, constant, class; repeatable | Element. Several on one value form a path (`cac:Party/cbc:EndpointID`); identical intermediate elements of one object are merged. On a class: the own element of its objects. |
+| `XInvoiceAttribute(name, target = null, prefix = null)` | property | XML attribute. Without `target` on the object's element, with `target` on the element with that name or path in the same object. |
+| `XInvoiceValue` | property | Text content of the object's own element, for example an amount with `currencyID`. |
 
-### Regeln
+### Rules
 
-- **Reihenfolge:** Die Elemente stehen in der Reihenfolge der Deklaration, von der obersten Elternklasse abwärts, je
-  Klasse erst Konstanten, dann Eigenschaften. Eine in der Unterklasse überschriebene Eigenschaft behält ihre Position.
-  Eigenschaften aus Traits folgen nach den eigenen Eigenschaften der Klasse.
-- **Fehlende Werte:** `null`, `''`, `[]` und nicht initialisierte Eigenschaften erzeugen kein Element. Elemente ohne
-  Text, Attribute und Kinder werden entfernt. Fehlt der `XInvoiceValue`-Wert eines Objekts, fällt das ganze Objekt
-  samt Attributen weg.
-- **Listen:** Jeder Eintrag wird ein eigenes Element mit dem letzten Namen des Pfads. Zwischenelemente des Pfads
-  werden einmal angelegt und von allen Einträgen geteilt: Ein Pfad `cac:W/cbc:Item` mit zwei Einträgen ergibt
+- **Order:** Elements appear in declaration order, from the topmost parent class down; within each class constants
+  come first, then properties. A property overridden in a subclass keeps its position. Properties from traits follow
+  the class's own properties.
+- **Missing values:** `null`, `''`, `[]` and uninitialised properties produce no element. Elements without text,
+  attributes and children are removed. If an object's `XInvoiceValue` is missing, the whole object is dropped,
+  including its attributes.
+- **Lists:** Each entry becomes its own element with the last name of the path. Intermediate elements of the path are
+  created once and shared by all entries: a path `cac:W/cbc:Item` with two entries gives
   `<cac:W><cbc:Item>a</cbc:Item><cbc:Item>b</cbc:Item></cac:W>`.
-- **Objekte ohne Abbildung an der Eigenschaft** werden nur verfolgt, wenn sie selbst abgebildet sind oder eine Liste
-  solcher Objekte enthalten. Hilfseigenschaften ohne Attribut bleiben unbeachtet.
-- **Werte:** `bool` → `true`/`false`, `BackedEnum` → Wert, `UnitEnum` → Name, `DateTimeInterface` → `Y-m-d`,
-  `Stringable` → Zeichenkette. `float` wird als kürzeste exakte Dezimalzahl geschrieben, unabhängig von
-  `precision` in der php.ini; `INF` und `NAN` werden abgelehnt.
-- **Abgelehnt** (`DocumentBuilderException`): fehlendes `XInvoiceRoot`, nicht deklariertes Präfix, unbekanntes oder
-  mehrdeutiges `target`, gemischte Abbildung an einer Eigenschaft, Zyklen, Objekte ohne Abbildung und ohne
-  Textform, ungültiges UTF-8 und in XML nicht erlaubte Zeichen.
+- **Objects in properties without a mapping** are only followed if they are mapped themselves or the property holds a
+  list of such objects. Helper properties without an attribute are ignored.
+- **Values:** `bool` → `true`/`false`, `BackedEnum` → its value, `UnitEnum` → its name, `DateTimeInterface` → `Y-m-d`,
+  `Stringable` → string. A `float` is written as the shortest exact decimal, independent of `precision` in php.ini;
+  `INF` and `NAN` are rejected.
+- **Rejected** (`DocumentBuilderException`): a missing `XInvoiceRoot`, an undeclared prefix, an unknown or ambiguous
+  `target`, mixed mapping attributes on one property, cycles, objects without a mapping and without a string form,
+  invalid UTF-8 and characters that XML does not allow.
 
-## Validierung mit dem KoSIT-Validator
+## Validation with the KoSIT validator
 
 ```bash
 composer validator:install
 composer test
 ```
 
-`composer validator:install` lädt den KoSIT-Validator 1.6.3 und die XRechnung-Konfiguration 3.0.2 (Stand
-2026-08-31) nach `tools/kosit/` und prüft die SHA-256-Summen. Eine vorhandene Installation wird erst ersetzt, wenn
-der neue Download vollständig und geprüft ist. Der Test `test/XRechnung/KositValidationTest.php`
-validiert damit die Beispielrechnungen und schlägt bei jedem Fehler und jeder Warnung des Validators fehl. Ohne
-Validator oder ohne Java wird er übersprungen. Eine eigene Installation geht über die Umgebungsvariablen
-`KOSIT_VALIDATOR_JAR` und `KOSIT_VALIDATOR_SCENARIOS`.
+`composer validator:install` downloads KoSIT validator 1.6.3 and XRechnung configuration 3.0.2 (release 2026-08-31)
+to `tools/kosit/` and verifies their SHA-256 checksums. An existing installation is only replaced once the new
+download is complete and verified. The test `test/XRechnung/KositValidationTest.php` uses it to validate the sample
+invoices and fails on every error and every warning from the validator. Without the validator or without Java, the
+test is skipped. To use your own installation, set the environment variables `KOSIT_VALIDATOR_JAR` and
+`KOSIT_VALIDATOR_SCENARIOS`.
 
-Eine einzelne Datei lässt sich auch direkt prüfen:
+A single file can also be validated directly:
 
 ```bash
 java -jar tools/kosit/validator-1.6.3-standalone.jar \
     -s tools/kosit/configuration/scenarios.xml -r tools/kosit/configuration \
-    -o build/validation rechnung.xml
+    -o build/validation invoice.xml
 ```
 
-## Entwicklung
+## Development
 
 ```bash
 composer install
 composer test
 ```
 
-## Lizenz
+## License
 
-MIT, siehe [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
-Testdaten von Dritten:
+Third-party test data:
 
-- `test/resources/02.05a-INVOICE_ubl.xml` stammt aus der
-  [XRechnung-Testsuite](https://github.com/itplr-kosit/xrechnung-testsuite) der KoSIT (Apache-2.0).
-- `test/resources/UBL-CreditNote-2.1.xsd` ist Teil von [OASIS UBL 2.1](http://docs.oasis-open.org/ubl/os-UBL-2.1/),
+- `test/resources/02.05a-INVOICE_ubl.xml` is taken from the KoSIT
+  [XRechnung test suite](https://github.com/itplr-kosit/xrechnung-testsuite) (Apache-2.0).
+- `test/resources/UBL-CreditNote-2.1.xsd` is part of [OASIS UBL 2.1](http://docs.oasis-open.org/ubl/os-UBL-2.1/),
   Copyright © OASIS Open 2013.
