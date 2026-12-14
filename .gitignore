@@ -1,0 +1,27 @@
+.DS_Store
+Thumbs.db
+
+.vscode/
+*.code-workspace
+
+.idea/
+*.iml
+out/
+
+dist/
+build/
+*.log
+*.tmp
+
+*.swp
+*.swo
+*.bak
+*~
+
+vendor/
+.phpunit.cache/
+.phpunit.result.cache
+tools/
+
+# Composer bin-dir
+bin/
